@@ -1,267 +1,246 @@
 /**
- * Retrieves the translation of text.
- *
- * @see https://developer.wordpress.org/block-editor/packages/packages-i18n/
- */
-import { __ } from '@wordpress/i18n';
-
-/**
- * React hook that is used to mark the block wrapper element.
- * It provides all the necessary props like the class name.
- *
- * @see https://developer.wordpress.org/block-editor/packages/packages-block-editor/#useBlockProps
- */
-import { useBlockProps, InspectorControls } from '@wordpress/block-editor';
-import ServerSideRender from '@wordpress/server-side-render';
-import { Panel, PanelBody, SelectControl,TextControl, ColorPalette, RangeControl } from '@wordpress/components';
-import { useState } from '@wordpress/element';
-
-/**
- * Lets webpack process CSS, SASS or SCSS files referenced in JavaScript files.
- * Those files can contain any CSS code that gets applied to the editor.
- *
- * @see https://www.npmjs.com/package/@wordpress/scripts#using-css
- */
-import './editor.scss';
-
-/**
- * The edit function describes the structure of your block in the context of the
- * editor. This represents what the editor will render when the block is used.
+ * Block editor UI for Cloud Weather.
  *
  * @see https://developer.wordpress.org/block-editor/developers/block-api/block-edit-save/#edit
- *
- * @return {WPElement} Element to render.
  */
 
-export default function Edit(props) {
+import { __ } from '@wordpress/i18n';
+import { useBlockProps, InspectorControls } from '@wordpress/block-editor';
+import ServerSideRender from '@wordpress/server-side-render';
+import {
+	PanelBody,
+	SelectControl,
+	TextControl,
+	ColorPalette,
+	RangeControl,
+} from '@wordpress/components';
+import './editor.scss';
 
-	const { attributes: { city, weatherType, numberDays, languageData, layoutModel, borderRadius, WidgetBgColor, WidgetColor }, setAttributes } = props;
+const BACKGROUND_COLORS = [
+	{ name: __( 'White', 'cloud-weather' ), color: '#fff' },
+	{ name: __( 'Black', 'cloud-weather' ), color: '#000' },
+	{ name: __( 'Orange', 'cloud-weather' ), color: '#FFA500' },
+	{ name: __( 'Pink Illusion', 'cloud-weather' ), color: '#D0A7F5' },
+	{ name: __( 'Baby Blue Eyes', 'cloud-weather' ), color: '#AFC6F5' },
+	{ name: __( 'Rose Bonbon', 'cloud-weather' ), color: '#F542A3' },
+	{ name: __( 'Fuchsia Red', 'cloud-weather' ), color: '#A83674' },
+	{ name: __( 'Pastel Maybe Maui', 'cloud-weather' ), color: '#F5D38C' },
+	{ name: __( 'Machine Green', 'cloud-weather' ), color: '#9EA83E' },
+	{ name: __( 'Python Blue', 'cloud-weather' ), color: '#387CA9' },
+	{ name: __( 'California Poppy', 'cloud-weather' ), color: '#A83F3E' },
+	{ name: __( 'Pastel Pale Pear', 'cloud-weather' ), color: '#F4D66C' },
+];
 
-	const onChangeCity = ( newCityName ) => {
-		setAttributes( { city: newCityName } );
+const TEXT_COLORS = [
+	{ name: __( 'White', 'cloud-weather' ), color: '#fff' },
+	{ name: __( 'Black', 'cloud-weather' ), color: '#000' },
+	{ name: __( 'Soulstone Blue', 'cloud-weather' ), color: '#0049A6' },
+	{ name: __( 'Lush Greenery', 'cloud-weather' ), color: '#E3ED39' },
+	{ name: __( 'Pastel Triforce Yellow', 'cloud-weather' ), color: '#E6F20A' },
+	{ name: __( 'Free Speech Green', 'cloud-weather' ), color: '#12F20A' },
+	{ name: __( 'Aquamentus Green', 'cloud-weather' ), color: '#06A600' },
+	{ name: __( 'Y7 K Blue', 'cloud-weather' ), color: '#0A5CF2' },
+	{ name: __( 'Electric Violet', 'cloud-weather' ), color: '#8E0AF2' },
+	{ name: __( 'Cheddar', 'cloud-weather' ), color: '#F2930A' },
+	{ name: __( 'Mike Wazowski Green', 'cloud-weather' ), color: '#0AF253' },
+	{ name: __( 'Rich Blue', 'cloud-weather' ), color: '#0A1FF2' },
+];
 
+const LANGUAGE_OPTIONS = [
+	{ label: __( 'Default (English)', 'cloud-weather' ), value: '' },
+	{ label: __( 'Arabic', 'cloud-weather' ), value: 'ar' },
+	{ label: __( 'Bengali', 'cloud-weather' ), value: 'bn' },
+	{ label: __( 'Bulgarian', 'cloud-weather' ), value: 'bg' },
+	{ label: __( 'Chinese Simplified', 'cloud-weather' ), value: 'zh' },
+	{ label: __( 'Chinese Traditional', 'cloud-weather' ), value: 'zh_tw' },
+	{ label: __( 'Czech', 'cloud-weather' ), value: 'cs' },
+	{ label: __( 'Danish', 'cloud-weather' ), value: 'da' },
+	{ label: __( 'Dutch', 'cloud-weather' ), value: 'nl' },
+	{ label: __( 'Finnish', 'cloud-weather' ), value: 'fi' },
+	{ label: __( 'French', 'cloud-weather' ), value: 'fr' },
+	{ label: __( 'German', 'cloud-weather' ), value: 'de' },
+	{ label: __( 'Greek', 'cloud-weather' ), value: 'el' },
+	{ label: __( 'Hindi', 'cloud-weather' ), value: 'hi' },
+	{ label: __( 'Hungarian', 'cloud-weather' ), value: 'hu' },
+	{ label: __( 'Italian', 'cloud-weather' ), value: 'it' },
+	{ label: __( 'Japanese', 'cloud-weather' ), value: 'ja' },
+	{ label: __( 'Javanese', 'cloud-weather' ), value: 'jv' },
+	{ label: __( 'Korean', 'cloud-weather' ), value: 'ko' },
+	{ label: __( 'Mandarin', 'cloud-weather' ), value: 'zh_cmn' },
+	{ label: __( 'Marathi', 'cloud-weather' ), value: 'mr' },
+	{ label: __( 'Polish', 'cloud-weather' ), value: 'pl' },
+	{ label: __( 'Portuguese', 'cloud-weather' ), value: 'pt' },
+	{ label: __( 'Punjabi', 'cloud-weather' ), value: 'pa' },
+	{ label: __( 'Romanian', 'cloud-weather' ), value: 'ro' },
+	{ label: __( 'Russian', 'cloud-weather' ), value: 'ru' },
+	{ label: __( 'Serbian', 'cloud-weather' ), value: 'sr' },
+	{ label: __( 'Sinhalese', 'cloud-weather' ), value: 'si' },
+	{ label: __( 'Slovak', 'cloud-weather' ), value: 'sk' },
+	{ label: __( 'Spanish', 'cloud-weather' ), value: 'es' },
+	{ label: __( 'Swedish', 'cloud-weather' ), value: 'sv' },
+	{ label: __( 'Tamil', 'cloud-weather' ), value: 'ta' },
+	{ label: __( 'Telugu', 'cloud-weather' ), value: 'te' },
+	{ label: __( 'Turkish', 'cloud-weather' ), value: 'tr' },
+	{ label: __( 'Ukrainian', 'cloud-weather' ), value: 'uk' },
+	{ label: __( 'Urdu', 'cloud-weather' ), value: 'ur' },
+	{ label: __( 'Vietnamese', 'cloud-weather' ), value: 'vi' },
+	{ label: __( 'Wu (Shanghainese)', 'cloud-weather' ), value: 'zh_wuu' },
+	{ label: __( 'Xiang', 'cloud-weather' ), value: 'zh_hsn' },
+	{ label: __( 'Yue (Cantonese)', 'cloud-weather' ), value: 'zh_yue' },
+	{ label: __( 'Zulu', 'cloud-weather' ), value: 'zu' },
+];
+
+const DAY_OPTIONS = [ '1', '2', '3', '4', '5', '6', '7', '8', '9', '10' ].map(
+	( day ) => ( { label: day, value: day } )
+);
+
+/**
+ * @param {Object} props Block props.
+ * @return {JSX.Element} Editor element.
+ */
+export default function Edit( props ) {
+	const {
+		attributes: {
+			city,
+			weatherType,
+			numberDays,
+			languageData,
+			layoutModel,
+			borderRadius,
+			WidgetBgColor,
+			WidgetColor,
+		},
+		setAttributes,
+	} = props;
+
+	const previewAttributes = {
+		city,
+		weatherType,
+		numberDays,
+		languageData,
+		layoutModel,
+		// Visual styles applied on the wrapper so color/radius edits do not re-hit the API.
+		borderRadius: 0,
+		WidgetBgColor: 'transparent',
+		WidgetColor: '#000000',
 	};
 
-	const onChangeWeatherType = ( newweatherType ) => {
-		setAttributes( { weatherType: newweatherType } );
+	const previewStyle = {
+		background: WidgetBgColor,
+		color: WidgetColor,
+		borderRadius: `${ borderRadius || 0 }px`,
 	};
 
-	const onChangeNumberDays = ( newDay ) => {
-		setAttributes( { numberDays: newDay } );
-	};
-
-	const onChangeLanguageData = ( newLanguageData ) => {
-		setAttributes( { languageData: newLanguageData } );
-	};
-
-	const onChangeLayoutModel = ( newLayoutModel ) => {
-		setAttributes( { layoutModel: newLayoutModel } );
-	};
-
-	const onChangeBorderRadius = ( newborderRadius ) => {
-		setAttributes( { borderRadius: newborderRadius } );
-	};
-
-	const onChangeSetBgColor = (newBgColor) => {
-		setAttributes ({ WidgetBgColor: newBgColor });
-	};
-
-	const onChangeSetColor = (newColor) => {
-		setAttributes ({ WidgetColor: newColor });
-	};
-
-    const Backgroundcolors = [
-        { name: 'White', color: '#fff' },
-        { name: 'Black', color: '#000' },
-        { name: 'Orange', color: '#FFA500' },
-        { name: 'Pink Illusion', color: '#D0A7F5' },
-        { name: 'Baby Blue Eyes', color: '#AFC6F5' },
-        { name: 'Rose Bonbon', color: '#F542A3' },
-        { name: 'Fuchsia Red', color: '#A83674' },
-        { name: 'Pastel Maybe Maui', color: '#F5D38C' },
-        { name: 'Machine Green', color: '#9EA83E' },
-        { name: 'Python Blue', color: '#387CA9' },
-        { name: 'California Poppy', color: '#A83F3E' },
-        { name: 'Pastel Pale Pear', color: '#F4D66C' },
-    ];
-
-	const colors = [
-        { name: 'White', color: '#fff' },
-        { name: 'Black', color: '#000' },
-        { name: 'Soulstone Blue', color: '#0049A6' },
-        { name: 'Lush Greenery', color: '#E3ED39' },
-        { name: 'Pastel Triforce Yellow', color: '#E6F20A' },
-        { name: 'Free Speech Green', color: '#12F20A' },
-        { name: 'Aquamentus Green', color: '#06A600' },
-        { name: 'Y7 K Blue', color: '#0A5CF2' },
-        { name: 'Electric Violet', color: '#8E0AF2' },
-        { name: 'Cheddar', color: '#F2930A' },
-        { name: 'Mike Wazowski Green', color: '#0AF253' },
-        { name: 'Rich Blue', color: '#0A1FF2' },
-    ];
-	
 	return (
-		<div{ ...useBlockProps() }>
-			<InspectorControls key="setting">
-				<PanelBody title={ __( 'Cloud weather settings', 'cloud-weather' ) }>	
-				<fieldset>
-					<legend className="blocks-base-control__label">
-						{ __( 'City', 'cloud-weather' ) }
-					</legend>
+		<div { ...useBlockProps() }>
+			<InspectorControls>
+				<PanelBody
+					title={ __( 'Cloud weather settings', 'cloud-weather' ) }
+				>
 					<TextControl
-						label={ __( 'Write the name of your city', 'cloud-weather' ) }
+						label={ __( 'City', 'cloud-weather' ) }
+						help={ __(
+							'Write the name of your city',
+							'cloud-weather'
+						) }
 						value={ city }
-						onChange={ onChangeCity }
-					/>
-				</fieldset>
-				<fieldset>
-					<legend className="blocks-base-control__label">
-						{ __( 'Weather type', 'cloud-weather' ) }
-					</legend>
-					<SelectControl
-						label={ __( 'Select the weather type', 'cloud-weather' ) }
-						value={ weatherType }
-						options={
-							[
-								{ label: 'Current', value: 'current' },
-								{ label: 'Forecast', value: 'forecast' },
-							] }
-						onChange={ onChangeWeatherType }
-					/>
-				</fieldset>
-				<fieldset>
-					<legend className="blocks-base-control__label">
-						{ __( 'Number of days of weather forecast', 'cloud-weather' ) }
-					</legend>
-					<SelectControl
-						label={ __( 'Select the number of days', 'cloud-weather' ) }
-						value={ numberDays }
-						options={
-							[
-								{ label: '1', value: '1' },
-								{ label: '2', value: '2' },
-								{ label: '3', value: '3' },
-								{ label: '4', value: '4' },
-								{ label: '5', value: '5' },
-								{ label: '6', value: '6' },
-								{ label: '7', value: '7' },
-								{ label: '8', value: '8' },
-								{ label: '9', value: '9' },
-								{ label: '10', value: '10' },
-							] }
-						onChange={ onChangeNumberDays }
-					/>
-				</fieldset>
-				<fieldset>
-					<legend className="blocks-base-control__label">
-						{ __( 'Language data', 'cloud-weather' ) }
-					</legend>
-					<SelectControl
-						label={ __( 'Choose the language', 'cloud-weather' ) }
-						value={ languageData }
-						options={
-							[
-								{ label: 'Select your language', value: 'select your language' },
-								{ label: 'Arabic', value: 'ar' },
-								{ label: 'Bengali', value: 'bn' },
-								{ label: 'Bulgarian', value: 'bg' },
-								{ label: 'Chinese Simplified', value: 'zh' },
-								{ label: 'Chinese Traditional', value: 'zh_tw' },
-								{ label: 'Czech', value: 'cs' },
-								{ label: 'Danish', value: 'da' },
-								{ label: 'Dutch', value: 'nl' },
-								{ label: 'Finnish', value: 'fi' },
-								{ label: 'French', value: 'fr' },
-								{ label: 'German', value: 'de' },
-								{ label: 'Greek', value: 'el' },
-								{ label: 'Hindi', value: 'hi' },
-								{ label: 'Hungarian', value: 'hu' },
-								{ label: 'Italian', value: 'it' },
-								{ label: 'Japanese', value: 'ja' },
-								{ label: 'Javanese', value: 'jv' },
-								{ label: 'Korean', value: 'ko' },
-								{ label: 'Mandarin', value: 'zh_cmn' },
-								{ label: 'Marathi', value: 'mr' },
-								{ label: 'Polish', value: 'pl' },
-								{ label: 'Portuguese', value: 'pt' },
-								{ label: 'Punjabi', value: 'pa' },
-								{ label: 'Romanian', value: 'ro' },
-								{ label: 'Russian', value: 'ru' },
-								{ label: 'Serbian', value: 'sr' },
-								{ label: 'Sinhalese', value: 'si' },
-								{ label: 'Slovak', value: 'sk' },
-								{ label: 'Spanish', value: 'es' },
-								{ label: 'Swedish', value: 'sv' },
-								{ label: 'Tamil', value: 'ta' },
-								{ label: 'Telugu', value: 'te' },
-								{ label: 'Turkish', value: 'tr' },
-								{ label: 'Ukrainian', value: 'uk' },
-								{ label: 'Urdu', value: 'ur' },
-								{ label: 'Vietnamese', value: 'vi' },
-								{ label: 'Wu (Shanghainese)', value: 'zh_wuu' },
-								{ label: 'Xiang', value: 'zh_hsn' },
-								{ label: 'Yue (Cantonese)', value: 'zh_yue' },
-								{ label: 'Zulu', value: 'zu' },
-							] }
-						onChange={ onChangeLanguageData }
-					/>
-				</fieldset>
-				<fieldset>
-					<legend className="blocks-base-control__label">
-							{ __( 'Layout weather', 'cloud-weather' ) }
-					</legend>
-					<SelectControl
-						label={ __( 'Choose your layout', 'cloud-weather' ) }
-						value={layoutModel}
-						options={
-							[
-								{ label: 'Select your layout', value: 'select_your_layout', },
-								{ label: 'Static icons', value: 'static_icons', },
-								{ label: 'Animated icons', value: 'animated_icons', },
-							]
+						placeholder={ __( 'e.g. London', 'cloud-weather' ) }
+						onChange={ ( value ) =>
+							setAttributes( { city: value } )
 						}
-						onChange={onChangeLayoutModel}
+					/>
+					<SelectControl
+						label={ __( 'Weather type', 'cloud-weather' ) }
+						value={ weatherType }
+						options={ [
+							{
+								label: __( 'Current', 'cloud-weather' ),
+								value: 'current',
+							},
+							{
+								label: __( 'Forecast', 'cloud-weather' ),
+								value: 'forecast',
+							},
+						] }
+						onChange={ ( value ) =>
+							setAttributes( { weatherType: value } )
+						}
+					/>
+					{ weatherType === 'forecast' && (
+						<SelectControl
+							label={ __(
+								'Number of forecast days',
+								'cloud-weather'
+							) }
+							value={ numberDays }
+							options={ DAY_OPTIONS }
+							onChange={ ( value ) =>
+								setAttributes( { numberDays: value } )
+							}
 						/>
-				</fieldset>
-				<fieldset>
-					<legend className="blocks-base-control__label">
-							{ __( 'Border radius', 'cloud-weather' ) }
-					</legend>
+					) }
+					<SelectControl
+						label={ __( 'Language', 'cloud-weather' ) }
+						value={ languageData }
+						options={ LANGUAGE_OPTIONS }
+						onChange={ ( value ) =>
+							setAttributes( { languageData: value } )
+						}
+					/>
+					<SelectControl
+						label={ __( 'Layout', 'cloud-weather' ) }
+						value={ layoutModel }
+						options={ [
+							{
+								label: __( 'Static icons', 'cloud-weather' ),
+								value: 'static_icons',
+							},
+							{
+								label: __( 'Animated icons', 'cloud-weather' ),
+								value: 'animated_icons',
+							},
+						] }
+						onChange={ ( value ) =>
+							setAttributes( { layoutModel: value } )
+						}
+					/>
 					<RangeControl
-						label={ __( 'Choose your border radius', 'cloud-weather' ) }
+						label={ __( 'Border radius', 'cloud-weather' ) }
 						value={ borderRadius }
-						onChange={ onChangeBorderRadius }
-						initialPosition={0}
+						onChange={ ( value ) =>
+							setAttributes( { borderRadius: value } )
+						}
+						initialPosition={ 0 }
 						min={ 0 }
 						max={ 30 }
 						step={ 5 }
 					/>
-				</fieldset>
-				<fieldset>
-					<legend className="blocks-base-control__label">
-							{ __( 'Background color', 'cloud-weather' ) }
-					</legend>
+					<p>{ __( 'Background color', 'cloud-weather' ) }</p>
 					<ColorPalette
-						colors={ Backgroundcolors }
+						colors={ BACKGROUND_COLORS }
 						value={ WidgetBgColor }
-						enableAlpha="true"
-						onChange={onChangeSetBgColor}
+						enableAlpha={ true }
+						onChange={ ( value ) =>
+							setAttributes( { WidgetBgColor: value || '#fff' } )
+						}
 					/>
-				</fieldset>
-				<fieldset>
-					<legend className="blocks-base-control__label">
-							{ __( 'Color', 'cloud-weather' ) }
-					</legend>
+					<p>{ __( 'Text color', 'cloud-weather' ) }</p>
 					<ColorPalette
-						colors={ colors }
+						colors={ TEXT_COLORS }
 						value={ WidgetColor }
-						enableAlpha="true"
-						onChange={ onChangeSetColor }
+						enableAlpha={ true }
+						onChange={ ( value ) =>
+							setAttributes( { WidgetColor: value || '#000' } )
+						}
 					/>
-				</fieldset>
 				</PanelBody>
 			</InspectorControls>
-			<ServerSideRender block="cloud-weather/cloud-weather" attributes={ props.attributes } className="widget-weather-wrapper" />
+			<div className="widget-weather-wrapper" style={ previewStyle }>
+				<ServerSideRender
+					block="cloud-weather/cloud-weather"
+					attributes={ previewAttributes }
+				/>
+			</div>
 		</div>
 	);
 }
