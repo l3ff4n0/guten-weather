@@ -20,3 +20,23 @@ Gutenberg block to display current weather and forecasts via WeatherAPI.com.
 - [x] Server-side API key (never exposed to visitors)
 - [x] Transient caching for WeatherAPI responses
 - [x] Compatibility with WordPress 6.2+
+
+### CI / Release
+
+- **CI** (`.github/workflows/ci.yml`): on every push/PR to `master` or `next-version`, runs `npm ci`, `lint:js`, and `build`.
+- **Release** (`.github/workflows/release.yml`): on a `v*` tag (or manual workflow dispatch), builds assets, creates `cloud-weather.zip`, and publishes a GitHub Release with the zip attached.
+
+#### Publish a release
+
+1. Bump the version in `cloud-weather.php`, `block.json`, `package.json`, and `readme.md` (`Stable tag`) so they all match.
+2. Merge your changes to `master` (CI should be green).
+3. Tag and push:
+
+```bash
+git tag v0.4.1
+git push origin v0.4.1
+```
+
+4. GitHub Actions builds the installable zip and attaches it to the release for that tag.
+
+You can also run **Actions → Release → Run workflow** to publish a release for the current package version without pushing a tag first.

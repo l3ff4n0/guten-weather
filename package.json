@@ -5,6 +5,17 @@
 	"author": "Stefano Frasson Pianizzola",
 	"license": "GPL-2.0-or-later",
 	"main": "build/index.js",
+	"files": [
+		"admin",
+		"animated-icons",
+		"build",
+		"data",
+		"includes",
+		"languages",
+		"block.json",
+		"cloud-weather.php",
+		"readme.md"
+	],
 	"scripts": {
 		"build": "wp-scripts build",
 		"format": "wp-scripts format",
