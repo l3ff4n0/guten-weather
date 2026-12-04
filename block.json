@@ -1,7 +1,7 @@
 {
 	"apiVersion": 3,
 	"name": "cloud-weather/cloud-weather",
-	"version": "0.4.0",
+	"version": "0.4.1",
 	"title": "Cloud weather",
 	"category": "widgets",
 	"icon": "cloud",
@@ -14,6 +14,16 @@
 		"city": {
 			"type": "string",
 			"default": ""
+		},
+		"country": {
+			"type": "string",
+			"default": ""
+		},
+		"latitude": {
+			"type": "number"
+		},
+		"longitude": {
+			"type": "number"
 		},
 		"weatherType": {
 			"type": "string",

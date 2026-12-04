@@ -194,10 +194,10 @@ function cloud_weather_block_render_callback( $attributes ) {
 		);
 	}
 
-	if ( '' === $normalized['city'] ) {
+	if ( ! cloud_weather_has_location( $normalized ) ) {
 		return cloud_weather_render_message(
 			$normalized,
-			__( 'Please add a location to display the weather widget.', 'cloud-weather' )
+			__( 'Please select a country and city to display the weather widget.', 'cloud-weather' )
 		);
 	}
 

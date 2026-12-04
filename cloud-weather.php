@@ -4,7 +4,7 @@
  * Description:       This is a gutenberg weather block to display weather and forecast
  * Requires at least: 6.2
  * Requires PHP:      7.4
- * Version:           0.4.0
+ * Version:           0.4.1
  * Author:            Stefano Frasson Pianizzola
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CLOUD_WEATHER_VERSION', '0.4.0' );
+define( 'CLOUD_WEATHER_VERSION', '0.4.1' );
 define( 'CLOUD_WEATHER_PLUGIN_FILE', __FILE__ );
 define( 'CLOUD_WEATHER_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CLOUD_WEATHER_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -35,8 +35,38 @@ function cloud_weather_block_init() {
 			'render_callback' => 'cloud_weather_block_render_callback',
 		)
 	);
+
+	cloud_weather_localize_editor_data();
 }
 add_action( 'init', 'cloud_weather_block_init' );
+
+/**
+ * Expose curated location dataset URLs to the block editor script.
+ */
+function cloud_weather_localize_editor_data() {
+	$handle = 'cloud-weather-cloud-weather-editor-script';
+
+	if ( ! wp_script_is( $handle, 'registered' ) ) {
+		return;
+	}
+
+	wp_localize_script(
+		$handle,
+		'CloudWeatherData',
+		array(
+			'countriesUrl' => add_query_arg(
+				'ver',
+				CLOUD_WEATHER_VERSION,
+				CLOUD_WEATHER_PLUGIN_URL . 'data/countries.json'
+			),
+			'citiesUrl'    => add_query_arg(
+				'ver',
+				CLOUD_WEATHER_VERSION,
+				CLOUD_WEATHER_PLUGIN_URL . 'data/cities.json'
+			),
+		)
+	);
+}
 
 /**
  * Load plugin translations.

@@ -119,7 +119,7 @@ function cloud_weather_api_documentation() {
 				?>
 			</li>
 			<li><?php echo esc_html__( 'Paste the key on the Cloud Weather settings page.', 'cloud-weather' ); ?></li>
-			<li><?php echo esc_html__( 'Insert the Cloud Weather block, set a city, and choose current or forecast mode.', 'cloud-weather' ); ?></li>
+			<li><?php echo esc_html__( 'Insert the Cloud Weather block, select a country and city, and choose current or forecast mode.', 'cloud-weather' ); ?></li>
 		</ol>
 		<p>
 			<a class="button button-primary" href="https://www.weatherapi.com/docs/" target="_blank" rel="noopener noreferrer">

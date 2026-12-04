@@ -61,11 +61,61 @@ function cloud_weather_sanitize_color( $color, $default = '#ffffff' ) {
 }
 
 /**
+ * Parse a latitude or longitude attribute into a float, or null if invalid.
+ *
+ * @param mixed $value Raw attribute.
+ * @param float $min   Inclusive minimum.
+ * @param float $max   Inclusive maximum.
+ * @return float|null
+ */
+function cloud_weather_parse_coordinate( $value, $min, $max ) {
+	if ( ! is_numeric( $value ) ) {
+		return null;
+	}
+
+	$coordinate = (float) $value;
+	if ( $coordinate < $min || $coordinate > $max ) {
+		return null;
+	}
+
+	return $coordinate;
+}
+
+/**
+ * Build the WeatherAPI `q` parameter from normalized attributes.
+ *
+ * Prefers lat,lon when both coordinates are valid; falls back to city name.
+ *
+ * @param array $normalized Normalized attributes.
+ * @return string
+ */
+function cloud_weather_build_query_location( $normalized ) {
+	if ( null !== $normalized['latitude'] && null !== $normalized['longitude'] ) {
+		return $normalized['latitude'] . ',' . $normalized['longitude'];
+	}
+
+	return $normalized['city'];
+}
+
+/**
+ * Whether the block has a usable location (coordinates or city name).
+ *
+ * @param array $normalized Normalized attributes.
+ * @return bool
+ */
+function cloud_weather_has_location( $normalized ) {
+	return '' !== cloud_weather_build_query_location( $normalized );
+}
+
+/**
  * Normalize and validate block attributes used for API / render.
  *
  * @param array $attributes Raw block attributes.
  * @return array{
  *   city: string,
+ *   country: string,
+ *   latitude: float|null,
+ *   longitude: float|null,
  *   weather_type: string,
  *   number_days: int,
  *   language: string,
@@ -81,6 +131,18 @@ function cloud_weather_normalize_attributes( $attributes ) {
 	$city = isset( $attributes['city'] ) ? sanitize_text_field( $attributes['city'] ) : '';
 	if ( in_array( strtolower( $city ), array( '', 'city name' ), true ) ) {
 		$city = '';
+	}
+
+	$country = isset( $attributes['country'] ) ? strtoupper( sanitize_key( $attributes['country'] ) ) : '';
+	if ( ! preg_match( '/^[A-Z]{2}$/', $country ) ) {
+		$country = '';
+	}
+
+	$latitude  = cloud_weather_parse_coordinate( $attributes['latitude'] ?? null, -90.0, 90.0 );
+	$longitude = cloud_weather_parse_coordinate( $attributes['longitude'] ?? null, -180.0, 180.0 );
+	if ( null === $latitude || null === $longitude ) {
+		$latitude  = null;
+		$longitude = null;
 	}
 
 	$weather_type = isset( $attributes['weatherType'] ) ? sanitize_key( $attributes['weatherType'] ) : 'current';
@@ -106,6 +168,9 @@ function cloud_weather_normalize_attributes( $attributes ) {
 
 	return array(
 		'city'          => $city,
+		'country'       => $country,
+		'latitude'      => $latitude,
+		'longitude'     => $longitude,
 		'weather_type'  => $weather_type,
 		'number_days'   => $number_days,
 		'language'      => $language,
@@ -125,7 +190,8 @@ function cloud_weather_normalize_attributes( $attributes ) {
  */
 function cloud_weather_cache_key( $normalized, $api_key ) {
 	$parts = array(
-		$normalized['city'],
+		cloud_weather_build_query_location( $normalized ),
+		$normalized['country'],
 		$normalized['weather_type'],
 		(string) $normalized['number_days'],
 		$normalized['language'],
@@ -226,7 +292,7 @@ function cloud_weather_fetch_weather_data( $normalized, $api_key ) {
 	$endpoint = 'https://api.weatherapi.com/v1/' . $normalized['weather_type'] . '.json';
 	$args     = array(
 		'key' => $api_key,
-		'q'   => $normalized['city'],
+		'q'   => cloud_weather_build_query_location( $normalized ),
 	);
 
 	if ( 'forecast' === $normalized['weather_type'] ) {

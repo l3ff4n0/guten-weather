@@ -10,10 +10,11 @@ import ServerSideRender from '@wordpress/server-side-render';
 import {
 	PanelBody,
 	SelectControl,
-	TextControl,
 	ColorPalette,
 	RangeControl,
+	Spinner,
 } from '@wordpress/components';
+import { useEffect, useMemo, useState } from '@wordpress/element';
 import './editor.scss';
 
 const BACKGROUND_COLORS = [
@@ -95,6 +96,18 @@ const DAY_OPTIONS = [ '1', '2', '3', '4', '5', '6', '7', '8', '9', '10' ].map(
 );
 
 /**
+ * @return {{countriesUrl?: string, citiesUrl?: string}} Localized dataset URLs.
+ */
+function getLocationDataConfig() {
+	return (
+		( typeof window !== 'undefined' && window.CloudWeatherData ) || {
+			countriesUrl: '',
+			citiesUrl: '',
+		}
+	);
+}
+
+/**
  * @param {Object} props Block props.
  * @return {JSX.Element} Editor element.
  */
@@ -102,6 +115,9 @@ export default function Edit( props ) {
 	const {
 		attributes: {
 			city,
+			country,
+			latitude,
+			longitude,
 			weatherType,
 			numberDays,
 			languageData,
@@ -113,8 +129,91 @@ export default function Edit( props ) {
 		setAttributes,
 	} = props;
 
+	const [ countries, setCountries ] = useState( [] );
+	const [ citiesByCountry, setCitiesByCountry ] = useState( {} );
+	const [ locationsStatus, setLocationsStatus ] = useState( 'loading' );
+
+	useEffect( () => {
+		const { countriesUrl, citiesUrl } = getLocationDataConfig();
+		if ( ! countriesUrl || ! citiesUrl ) {
+			setLocationsStatus( 'error' );
+			return;
+		}
+
+		let cancelled = false;
+
+		Promise.all( [
+			fetch( countriesUrl ).then( ( response ) => {
+				if ( ! response.ok ) {
+					throw new Error( 'countries' );
+				}
+				return response.json();
+			} ),
+			fetch( citiesUrl ).then( ( response ) => {
+				if ( ! response.ok ) {
+					throw new Error( 'cities' );
+				}
+				return response.json();
+			} ),
+		] )
+			.then( ( [ countriesData, citiesData ] ) => {
+				if ( cancelled ) {
+					return;
+				}
+				setCountries(
+					Array.isArray( countriesData ) ? countriesData : []
+				);
+				setCitiesByCountry(
+					citiesData && typeof citiesData === 'object'
+						? citiesData
+						: {}
+				);
+				setLocationsStatus( 'ready' );
+			} )
+			.catch( () => {
+				if ( ! cancelled ) {
+					setLocationsStatus( 'error' );
+				}
+			} );
+
+		return () => {
+			cancelled = true;
+		};
+	}, [] );
+
+	const countryOptions = useMemo( () => {
+		const options = countries.map( ( item ) => ( {
+			label: item.name,
+			value: item.code,
+		} ) );
+		return [
+			{
+				label: __( 'Select a country', 'cloud-weather' ),
+				value: '',
+			},
+			...options,
+		];
+	}, [ countries ] );
+
+	const cityOptions = useMemo( () => {
+		const rows = country ? citiesByCountry[ country ] || [] : [];
+		return [
+			{
+				label: __( 'Select a city', 'cloud-weather' ),
+				value: '',
+			},
+			...rows.map( ( item ) => ( {
+				label: item.name,
+				value: item.name,
+			} ) ),
+		];
+	}, [ citiesByCountry, country ] );
+
 	const previewAttributes = {
 		city,
+		country,
+		latitude,
+		longitude,
 		weatherType,
 		numberDays,
 		languageData,
@@ -137,18 +236,75 @@ export default function Edit( props ) {
 				<PanelBody
 					title={ __( 'Cloud weather settings', 'cloud-weather' ) }
 				>
-					<TextControl
-						label={ __( 'City', 'cloud-weather' ) }
-						help={ __(
-							'Write the name of your city',
-							'cloud-weather'
-						) }
-						value={ city }
-						placeholder={ __( 'e.g. London', 'cloud-weather' ) }
-						onChange={ ( value ) =>
-							setAttributes( { city: value } )
-						}
-					/>
+					{ locationsStatus === 'loading' && (
+						<p>
+							<Spinner />{ ' ' }
+							{ __(
+								'Loading countries and cities…',
+								'cloud-weather'
+							) }
+						</p>
+					) }
+					{ locationsStatus === 'error' && (
+						<p>
+							{ __(
+								'Unable to load the location list.',
+								'cloud-weather'
+							) }
+						</p>
+					) }
+					{ locationsStatus === 'ready' && (
+						<>
+							<SelectControl
+								label={ __( 'Country', 'cloud-weather' ) }
+								value={ country || '' }
+								options={ countryOptions }
+								onChange={ ( value ) =>
+									setAttributes( {
+										country: value,
+										city: '',
+										latitude: undefined,
+										longitude: undefined,
+									} )
+								}
+							/>
+							<SelectControl
+								label={ __( 'City', 'cloud-weather' ) }
+								value={ city || '' }
+								options={ cityOptions }
+								disabled={ ! country }
+								onChange={ ( value ) => {
+									if ( ! value ) {
+										setAttributes( {
+											city: '',
+											latitude: undefined,
+											longitude: undefined,
+										} );
+										return;
+									}
+									const match = (
+										citiesByCountry[ country ] || []
+									).find( ( item ) => item.name === value );
+									if ( ! match ) {
+										return;
+									}
+									setAttributes( {
+										city: match.name,
+										latitude: match.lat,
+										longitude: match.lon,
+									} );
+								} }
+							/>
+							{ city &&
+								typeof latitude === 'number' &&
+								typeof longitude === 'number' && (
+									<p className="components-base-control__help">
+										{ __( 'Coordinates', 'cloud-weather' ) }
+										{ `: ${ latitude }, ${ longitude }` }
+									</p>
+								) }
+						</>
+					) }
 					<SelectControl
 						label={ __( 'Weather type', 'cloud-weather' ) }
 						value={ weatherType }
