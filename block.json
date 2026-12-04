@@ -1,7 +1,7 @@
 {
 	"apiVersion": 3,
 	"name": "cloud-weather/cloud-weather",
-	"version": "0.3.3",
+	"version": "0.4.1",
 	"title": "Cloud weather",
 	"category": "widgets",
 	"icon": "cloud",
@@ -10,10 +10,20 @@
 	"supports": {
 		"html": false
 	},
-	"attributes":{
+	"attributes": {
 		"city": {
 			"type": "string",
-			"default": "city name"
+			"default": ""
+		},
+		"country": {
+			"type": "string",
+			"default": ""
+		},
+		"latitude": {
+			"type": "number"
+		},
+		"longitude": {
+			"type": "number"
 		},
 		"weatherType": {
 			"type": "string",
@@ -25,11 +35,11 @@
 		},
 		"languageData": {
 			"type": "string",
-			"default": "select your language"
+			"default": ""
 		},
 		"layoutModel": {
 			"type": "string",
-			"default": "select your layout"
+			"default": "static_icons"
 		},
 		"borderRadius": {
 			"type": "number",
@@ -45,7 +55,7 @@
 		}
 	},
 	"textdomain": "cloud-weather",
-	"script": "file:./build/index.js",
+	"editorScript": "file:./build/index.js",
 	"editorStyle": "file:./build/index.css",
 	"style": "file:./build/style-index.css"
 }
