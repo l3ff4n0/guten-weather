@@ -4,7 +4,7 @@ Tags:              block, weather, forecast
 Tested up to:      6.7
 Requires at least: 6.2
 Requires PHP:      7.4
-Stable tag:        0.4.2
+Stable tag:        0.4.3
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,8 +33,8 @@ Gutenberg block to display current weather and forecasts via WeatherAPI.com.
 3. Tag and push:
 
 ```bash
-git tag v0.4.2
-git push origin v0.4.2
+git tag v0.4.3
+git push origin v0.4.3
 ```
 
 4. GitHub Actions builds the installable zip and attaches it to the release for that tag.

@@ -330,8 +330,69 @@ function cloud_weather_is_public_config_error( $error_code ) {
 			'cloud_weather_api_key',
 			'cloud_weather_location',
 			'cloud_weather_plan',
+			'cloud_weather_ssl',
 		),
 		true
+	);
+}
+
+/**
+ * Whether outbound WeatherAPI requests should verify TLS certificates.
+ *
+ * Defaults to true. On local/development environments defaults to false because
+ * many local stacks lack a CA bundle (cURL error 60). Override with the
+ * `cloud_weather_sslverify` filter.
+ *
+ * @return bool
+ */
+function cloud_weather_should_sslverify() {
+	$default = true;
+
+	if ( function_exists( 'wp_get_environment_type' ) ) {
+		$env = wp_get_environment_type();
+		if ( in_array( $env, array( 'local', 'development' ), true ) ) {
+			$default = false;
+		}
+	}
+
+	/**
+	 * Filter TLS verification for WeatherAPI requests.
+	 *
+	 * @param bool $sslverify Whether to verify SSL certificates.
+	 */
+	return (bool) apply_filters( 'cloud_weather_sslverify', $default );
+}
+
+/**
+ * Normalize transport-level WP_Error (e.g. cURL SSL failures) into clear plugin errors.
+ *
+ * @param WP_Error $error Transport error from wp_remote_get.
+ * @return WP_Error
+ */
+function cloud_weather_normalize_transport_error( $error ) {
+	$message = $error->get_error_message();
+	$lower   = strtolower( $message );
+
+	if (
+		false !== strpos( $lower, 'ssl' )
+		|| false !== strpos( $lower, 'certificate' )
+		|| false !== strpos( $lower, 'curl error 60' )
+	) {
+		return new WP_Error(
+			'cloud_weather_ssl',
+			__(
+				'The server could not verify the SSL certificate when contacting WeatherAPI (cURL error 60). On local setups set WP_ENVIRONMENT_TYPE to local, or install a CA bundle (curl.cainfo) in php.ini. On production, fix the server CA certificates—do not disable SSL verification.',
+				'cloud-weather'
+			)
+		);
+	}
+
+	return new WP_Error(
+		'cloud_weather_http_error',
+		__( 'Unable to load weather data right now.', 'cloud-weather' ),
+		array(
+			'transport_message' => sanitize_text_field( $message ),
+		)
 	);
 }
 
@@ -399,7 +460,7 @@ function cloud_weather_fetch_weather_data( $normalized, $api_key ) {
 		$url,
 		array(
 			'timeout'   => 10,
-			'sslverify' => true,
+			'sslverify' => cloud_weather_should_sslverify(),
 		)
 	);
 
@@ -410,7 +471,7 @@ function cloud_weather_fetch_weather_data( $normalized, $api_key ) {
 		if ( is_object( $stale ) && isset( $stale->current ) ) {
 			return $stale;
 		}
-		return $response;
+		return cloud_weather_normalize_transport_error( $response );
 	}
 
 	$code = (int) wp_remote_retrieve_response_code( $response );
