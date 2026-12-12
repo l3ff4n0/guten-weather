@@ -208,9 +208,16 @@ function cloud_weather_block_render_callback( $attributes ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( 'Cloud Weather: ' . $data->get_error_message() );
 		}
+
+		$error_code = $data->get_error_code();
+		$message    = $data->get_error_message();
+		$show_detail = is_admin() || cloud_weather_is_public_config_error( $error_code );
+
 		return cloud_weather_render_message(
 			$normalized,
-			__( 'Unable to load weather data right now.', 'cloud-weather' )
+			$show_detail && '' !== $message
+				? $message
+				: __( 'Unable to load weather data right now.', 'cloud-weather' )
 		);
 	}
 

@@ -91,9 +91,11 @@ const LANGUAGE_OPTIONS = [
 	{ label: __( 'Zulu', 'cloud-weather' ), value: 'zu' },
 ];
 
-const DAY_OPTIONS = [ '1', '2', '3', '4', '5', '6', '7', '8', '9', '10' ].map(
-	( day ) => ( { label: day, value: day } )
-);
+// Free WeatherAPI plan supports up to 3 forecast days.
+const DAY_OPTIONS = [ '1', '2', '3' ].map( ( day ) => ( {
+	label: day,
+	value: day,
+} ) );
 
 /**
  * @return {{countriesUrl?: string, citiesUrl?: string}} Localized dataset URLs.
@@ -132,6 +134,15 @@ export default function Edit( props ) {
 	const [ countries, setCountries ] = useState( [] );
 	const [ citiesByCountry, setCitiesByCountry ] = useState( {} );
 	const [ locationsStatus, setLocationsStatus ] = useState( 'loading' );
+
+	useEffect( () => {
+		if (
+			weatherType === 'forecast' &&
+			! [ '1', '2', '3' ].includes( numberDays )
+		) {
+			setAttributes( { numberDays: '3' } );
+		}
+	}, [ weatherType, numberDays, setAttributes ] );
 
 	useEffect( () => {
 		const { countriesUrl, citiesUrl } = getLocationDataConfig();
@@ -328,7 +339,15 @@ export default function Edit( props ) {
 								'Number of forecast days',
 								'cloud-weather'
 							) }
-							value={ numberDays }
+							help={ __(
+								'Free WeatherAPI plans support up to 3 days.',
+								'cloud-weather'
+							) }
+							value={
+								[ '1', '2', '3' ].includes( numberDays )
+									? numberDays
+									: '3'
+							}
 							options={ DAY_OPTIONS }
 							onChange={ ( value ) =>
 								setAttributes( { numberDays: value } )

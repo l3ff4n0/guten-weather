@@ -91,7 +91,12 @@ function cloud_weather_parse_coordinate( $value, $min, $max ) {
  */
 function cloud_weather_build_query_location( $normalized ) {
 	if ( null !== $normalized['latitude'] && null !== $normalized['longitude'] ) {
-		return $normalized['latitude'] . ',' . $normalized['longitude'];
+		// Locale-safe decimals (avoid comma separators under non-C locales).
+		return sprintf(
+			'%.6F,%.6F',
+			(float) $normalized['latitude'],
+			(float) $normalized['longitude']
+		);
 	}
 
 	return $normalized['city'];
@@ -151,7 +156,8 @@ function cloud_weather_normalize_attributes( $attributes ) {
 	}
 
 	$number_days = isset( $attributes['numberDays'] ) ? (int) $attributes['numberDays'] : 1;
-	$number_days = max( 1, min( 10, $number_days ) );
+	// Free WeatherAPI plan supports up to 3 forecast days.
+	$number_days = max( 1, min( 3, $number_days ) );
 
 	$language = isset( $attributes['languageData'] ) ? sanitize_text_field( $attributes['languageData'] ) : '';
 	if ( ! in_array( $language, cloud_weather_allowed_languages(), true ) ) {
@@ -275,6 +281,90 @@ function cloud_weather_resolve_icon_url( $icon_from_api, $layout ) {
 }
 
 /**
+ * Map a WeatherAPI error code to a user-facing message.
+ *
+ * @param int    $code            WeatherAPI error code.
+ * @param string $fallback_message Sanitized API message fallback.
+ * @return string
+ */
+function cloud_weather_map_api_error_message( $code, $fallback_message = '' ) {
+	$code = (int) $code;
+
+	switch ( $code ) {
+		case 1002:
+		case 2006:
+			return __( 'The Weather API key is missing or invalid. Check Cloud Weather settings.', 'cloud-weather' );
+		case 1003:
+		case 1005:
+		case 1006:
+			return __( 'No matching location was found. Try another city.', 'cloud-weather' );
+		case 1008:
+		case 2007:
+		case 2008:
+			return __( 'This request is not allowed on your WeatherAPI plan (for example too many forecast days).', 'cloud-weather' );
+		case 2009:
+			return __( 'API key disabled. Check your WeatherAPI.com account.', 'cloud-weather' );
+		case 9999:
+			return __( 'WeatherAPI internal error. Please try again later.', 'cloud-weather' );
+	}
+
+	$fallback_message = sanitize_text_field( (string) $fallback_message );
+	if ( '' !== $fallback_message ) {
+		return $fallback_message;
+	}
+
+	return __( 'Unable to load weather data right now.', 'cloud-weather' );
+}
+
+/**
+ * Whether an API/config error message should be shown publicly (not only in admin).
+ *
+ * @param string $error_code WP_Error code.
+ * @return bool
+ */
+function cloud_weather_is_public_config_error( $error_code ) {
+	return in_array(
+		(string) $error_code,
+		array(
+			'cloud_weather_api_error',
+			'cloud_weather_api_key',
+			'cloud_weather_location',
+			'cloud_weather_plan',
+		),
+		true
+	);
+}
+
+/**
+ * Build a WP_Error from a decoded WeatherAPI error object.
+ *
+ * @param object $error_obj WeatherAPI error object.
+ * @return WP_Error
+ */
+function cloud_weather_wp_error_from_api_error( $error_obj ) {
+	$api_code = isset( $error_obj->code ) ? (int) $error_obj->code : 0;
+	$api_msg  = isset( $error_obj->message ) ? (string) $error_obj->message : '';
+	$message  = cloud_weather_map_api_error_message( $api_code, $api_msg );
+
+	$error_code = 'cloud_weather_api_error';
+	if ( in_array( $api_code, array( 1002, 2006, 2009 ), true ) ) {
+		$error_code = 'cloud_weather_api_key';
+	} elseif ( in_array( $api_code, array( 1003, 1005, 1006 ), true ) ) {
+		$error_code = 'cloud_weather_location';
+	} elseif ( in_array( $api_code, array( 1008, 2007, 2008 ), true ) ) {
+		$error_code = 'cloud_weather_plan';
+	}
+
+	return new WP_Error(
+		$error_code,
+		$message,
+		array(
+			'api_code' => $api_code,
+		)
+	);
+}
+
+/**
  * Fetch weather JSON from WeatherAPI with transient caching.
  *
  * @param array  $normalized Normalized attributes.
@@ -308,7 +398,7 @@ function cloud_weather_fetch_weather_data( $normalized, $api_key ) {
 	$response = wp_remote_get(
 		$url,
 		array(
-			'timeout'   => 5,
+			'timeout'   => 10,
 			'sslverify' => true,
 		)
 	);
@@ -327,6 +417,11 @@ function cloud_weather_fetch_weather_data( $normalized, $api_key ) {
 	$body = wp_remote_retrieve_body( $response );
 	$data = json_decode( $body );
 
+	// WeatherAPI returns error payloads with non-200 statuses (e.g. 401).
+	if ( is_object( $data ) && isset( $data->error ) ) {
+		return cloud_weather_wp_error_from_api_error( $data->error );
+	}
+
 	if ( 200 !== $code || ! is_object( $data ) ) {
 		$stale = get_transient( $stale_key );
 		if ( is_object( $stale ) && isset( $stale->current ) ) {
@@ -336,13 +431,6 @@ function cloud_weather_fetch_weather_data( $normalized, $api_key ) {
 			'cloud_weather_http_error',
 			__( 'Unable to load weather data right now.', 'cloud-weather' )
 		);
-	}
-
-	if ( isset( $data->error ) ) {
-		$message = isset( $data->error->message )
-			? sanitize_text_field( $data->error->message )
-			: __( 'Unable to load weather data right now.', 'cloud-weather' );
-		return new WP_Error( 'cloud_weather_api_error', $message );
 	}
 
 	if ( ! isset( $data->current, $data->location ) ) {
