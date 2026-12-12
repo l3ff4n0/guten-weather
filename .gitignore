@@ -23,5 +23,8 @@ node_modules/
 # Output of 'npm pack'
 *.tgz
 
+# Plugin release zip
+*.zip
+
 # dotenv environment variables file
 .env
