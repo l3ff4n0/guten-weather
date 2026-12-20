@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build plugin zip and publish GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build assets
+        run: npm run build
+
+      - name: Resolve version and release tag
+        id: meta
+        run: |
+          set -euo pipefail
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          BLOCK_VERSION="$(node -p "require('./block.json').version")"
+          PLUGIN_VERSION="$(sed -n 's/^ \* Version:[[:space:]]*//p' cloud-weather.php | head -n1 | tr -d '[:space:]')"
+
+          if [ "$PKG_VERSION" != "$BLOCK_VERSION" ] || [ "$PKG_VERSION" != "$PLUGIN_VERSION" ]; then
+            echo "Version mismatch: package.json=$PKG_VERSION block.json=$BLOCK_VERSION cloud-weather.php=$PLUGIN_VERSION"
+            exit 1
+          fi
+
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG_NAME="${GITHUB_REF_NAME}"
+            TAG_VERSION="${TAG_NAME#v}"
+            if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+              echo "Tag $TAG_NAME does not match package version $PKG_VERSION"
+              exit 1
+            fi
+          else
+            TAG_NAME="v${PKG_VERSION}"
+          fi
+
+          echo "version=${PKG_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Preparing release ${TAG_NAME} (plugin ${PKG_VERSION})"
+
+      - name: Create installable plugin zip
+        run: npm run plugin-zip
+
+      - name: Verify zip includes required runtime assets
+        run: |
+          set -euo pipefail
+          unzip -l cloud-weather.zip | grep -q 'data/countries.json'
+          unzip -l cloud-weather.zip | grep -q 'data/cities.json'
+          unzip -l cloud-weather.zip | grep -q 'animated-icons/'
+          unzip -l cloud-weather.zip | grep -q 'build/index.js'
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Cloud Weather ${{ steps.meta.outputs.version }}
+          generate_release_notes: true
+          files: cloud-weather.zip
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

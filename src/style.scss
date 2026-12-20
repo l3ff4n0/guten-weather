@@ -1,13 +1,7 @@
 /**
- * The following styles get applied both on the front of your site
- * and in the editor.
- *
- * Replace them with your own styles or remove the file completely.
+ * Shared front + editor styles for Cloud Weather.
+ * Poppins is enqueued via wp_enqueue_style (see cloud-weather.php).
  */
-
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
-
-/* Yeti Weather block style */  
 
 :root{
 	--defaultFont: 'Poppins', sans-serif;
